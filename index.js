@@ -6,6 +6,16 @@ const util = require('util')
 const mysql = require("mysql2")
 const PORT = 80
 
+// Middleware para parsear JSON
+servidor.use(express.json());
+servidor.use(express.urlencoded({ extended: true }));
+
+// Manejo de errores
+servidor.use((error, req, res, next) => {
+  console.error(error.stack);
+  res.status(500).json({ error: 'Error interno del servidor' });
+});
+
 // Configuración de la conexión MySQL
 const conexion = mysql.createConnection({
   host: "localhost",
@@ -40,63 +50,19 @@ servidor.use(express.static(path.join(__dirname, "views")));
 
 // Ruta principal
 servidor.get("/", async (req, res) => {
-  try {
-    const estudiantes = await query("SELECT * FROM estudiante ORDER BY nombre");
-    res.render("index.hbs", { 
-      estudiantes
-     })
-  } catch (error) {
-    console.error("Error al obtener estudiantes:", error)
-    res.render("index.hbs", { estudiantes: [] })
+    try {
+  const estudiantes = await query("SELECT * FROM estudiante ORDER BY nombre")
+  res.render("index.hbs",{ estudiantes })
+  }
+  catch (error) {
+     console.error("Error al obtener estudiantes:", error)
   }
 })
-
-// Buscar estudiante
-servidor.get("/buscar_estudiante", async (req, res) => {
-  try {
-    const { ci } = req.query;
-    let consulta = 'SELECT * FROM estudiante';
-    let parametros = [];
-
-    if (ci) {
-      consulta += ' WHERE ci = ?';
-      parametros = [ci];
-    }
-
-    consulta += ' ORDER BY nombre';
-    
-    const resultados = await query(consulta, parametros);
-    console.log('📋 Resultados de búsqueda:');
-    
-    res.json(resultados);
-  } catch (error) {
-    console.error("Error en búsqueda:", error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Obtener todos los estudiantes (API)
-servidor.get("/estudiantes", async (req, res) => {
-  try {
-    const resultados = await query("SELECT * FROM estudiante ORDER BY nombre");
-    res.json(resultados);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Middleware para parsear JSON
-servidor.use(express.json());
-servidor.use(express.urlencoded({ extended: true }));
-
-// Manejo de errores
-servidor.use((error, req, res, next) => {
-  console.error(error.stack);
-  res.status(500).json({ error: 'Error interno del servidor' });
-});
 
 // Cerrar conexión al terminar
 process.on('SIGINT', () => {
   conexion.end();
   process.exit();
 })
+
+
